@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Srovnání s experimentem – DustImpact</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="inner">
+  <div class="title">DustImpact – 3D PIC simulace signálů antén při dopadech prachu</div>
+  <div class="subtitle">Pracovní dokumentace validace a podklady pro článek</div>
+  <nav>
+    <a href="index.html">Přehled</a>
+    <a href="milniky.html">Milníky</a>
+    <a href="problem.html">Problém</a>
+    <a href="metody.html">Model a metody</a>
+    <a href="validace.html">Analytická validace</a>
+    <a href="clanek.html" class="active">Srovnání s experimentem</a>
+    <a href="poznamky.html">Deník, otevřené otázky, osnova</a>
+  </nav>
+</div></header>
+<main>
+<h1>Srovnání s experimentem Shen et al. (2023)</h1>
+<p class="lead">Reprodukce laboratorních signálů na modelu sondy s anténami. Popis aparatury je na stránce
+<a href="problem.html">Problém</a>.</p>
+
+<h2>Nastavení simulace</h2>
+<table>
+<tr><th>Veličina</th><th>Hodnota</th><th>Původ</th></tr>
+<tr><td>náboj oblaku Q</td><td>7,8·10⁻¹⁴ C</td><td>fit v Obr. 6 (Al, 24,8 km/s)</td></tr>
+<tr><td>rychlost iontů v<sub>i</sub></td><td>9,8 km/s</td><td>fit v Obr. 6</td></tr>
+<tr><td>elektrony</td><td>T<sub>e</sub> = 2 eV, izotropní</td><td>článek: tepelná rychlost 2 eV; polovina se vrací (izotropie)</td></tr>
+<tr><td>ionty</td><td>27 amu, T<sub>i</sub> = 1 eV, kužel 45°</td><td><b>volba</b>, článek neuvádí</td></tr>
+<tr><td>kapacity odečítací elektroniky</td><td>13 pF (antény), 32 pF (sonda)</td><td>doplněno tak, aby celkem vyšlo 16 a 42 pF</td></tr>
+<tr><td>mřížka a numerika</td><td>81³ (dx = 1,5 cm), 200 000 makročástic, dt = 10 ns, 160 µs</td><td></td></tr>
+<tr><td>konfigurace</td><td><code>inputs/config_shen2023_fig6.json</code>, <code>inputs/config_shen2023_fig2_*.json</code></td><td></td></tr>
+</table>
+<div class="note warn"><b>Zisk zesilovače.</b> Simulace dává napětí na vstupu zesilovače. Grafy v článku
+odpovídají řádově napětí za zesilovačem se ziskem 50: kladný vrchol Obr. 6 ×50 = 31 mV proti 33 mV
+v článku. Grafy níže jsou proto vynásobené 50. Tento předpoklad je ještě potřeba ověřit v Shen et al. (2021a).
+Pásmová propust zesilovače (270 Hz – 5 MHz) zatím ve zpracování není.</div>
+
+<h2>Obr. 6: monopóly, Al, dopad 45° mezi ANT1 a ANT2, 0 V</h2>
+<figure>
+  <img class="fig" src="img/shen_obr6_simulace.png" alt="Simulované monopólové signály pro Obr. 6">
+  <figcaption>Simulované monopóly ×50. ANT1 a ANT2 jsou blízko dopadu a ze symetrie stejné, ANT3 a ANT4 jsou
+  vzdálené. Čárkovaně je potenciál sondy V<sub>SC</sub>.</figcaption>
+</figure>
+<table>
+<tr><th>Monopól ANT1/ANT2</th><th class="num">simulace (vstup)</th><th class="num">×50</th><th class="num">článek</th><th>Hodnocení</th></tr>
+<tr><td>záporná špička</td><td class="num">−0,83 mV / 0,22 µs</td><td class="num">−41 mV</td><td class="num">≈ −25 … −27 mV / ~0,3 µs</td><td><span class="status part">~1,5× větší</span></td></tr>
+<tr><td>přechod přes nulu</td><td class="num">3,5 µs</td><td></td><td class="num">≈ 3 µs</td><td><span class="status ok">✓</span></td></tr>
+<tr><td>kladný vrchol</td><td class="num">+0,63 mV / 18 µs</td><td class="num">+31 mV</td><td class="num">≈ +33 mV / 15–17 µs</td><td><span class="status ok">✓</span></td></tr>
+<tr><td>poměr hodnoty na konci (160 µs) k vrcholu</td><td class="num">0,26</td><td></td><td class="num">≈ 0,3</td><td><span class="status ok">✓</span></td></tr>
+<tr><td>vrchol / |špička|</td><td class="num">0,76</td><td></td><td class="num">≈ 1,2</td><td><span class="status part">◐</span></td></tr>
+<tr><td>dipóly 1–2 a 3–4</td><td class="num">≤ 0,001 mV</td><td></td><td class="num">≈ 0</td><td><span class="status ok">✓</span></td></tr>
+</table>
+<p>Elektronová bilance: do 2 µs uteče asi 45 % elektronů, podobně jako Shenův parametr κ = 0,44.
+Další elektrony odcházejí později spolu s ionty, nakonec uteče asi 64 % elektronů. Ionty
+uniknou prakticky všechny. Model, kde elektrony míří jen od povrchu (poloviční Maxwell), dával poměr vrcholu
+ke špičce jen 0,07. Izotropní vypouštění elektronů je tedy pro tvar signálu zásadní.</p>
+
+<h2>Obr. 2: dipól podle místa dopadu, 0 V</h2>
+<figure>
+  <img class="fig" src="img/shen_obr2_0V.png" alt="Simulované dipólové a monopólové signály pro dopady 10, 30 a 45 stupňů">
+  <figcaption>a) Dipól V<sub>ANT3</sub> − V<sub>ANT4</sub> a b) monopól vzdálené antény ANT1 pro dopady
+  10°, 30° a 45° od ANT3 (×50). Tečkovaná čára je 30 µs, stejně jako v Obr. 2 článku.</figcaption>
+</figure>
+<table>
+<tr><th>Dopad od ANT3</th><th class="num">vrchol dipólu ×50</th><th class="num">čas vrcholu</th><th class="num">článek</th><th class="num">dipól / monopól ANT1 (sim. / čl.)</th><th>Rychlá elektronová špička v dipólu</th></tr>
+<tr><td>10°</td><td class="num">60 mV</td><td class="num">3 µs</td><td class="num">≈ 65 mV</td><td class="num">2,5 / ≈ 1,6</td><td>ano (−13 mV ×50)</td></tr>
+<tr><td>30°</td><td class="num">20 mV</td><td class="num">7 µs</td><td class="num">≈ 28 mV</td><td class="num">0,84 / ≈ 0,8</td><td>slabá</td></tr>
+<tr><td>45°</td><td class="num">0</td><td class="num">–</td><td class="num">≈ 0</td><td class="num">0 / ≈ 0</td><td>ne</td></tr>
+</table>
+<ul>
+  <li><span class="status ok">✓</span> Trend s úhlem, amplitudy dipólu a doba trvání sedí: dipól se do nuly
+  vrací za ~36 µs, článek uvádí L/v<sub>i</sub> ≈ 30 µs.</li>
+  <li><span class="status ok">✓</span> Po zhruba 40 µs má dipól mírný záporný dozvuk, ten je vidět i v článku.</li>
+  <li><span class="status ok">✓</span> Monopóly ANT1 a ANT2 jsou si podobné, protože jsou daleko od dopadu.</li>
+  <li><span class="status part">◐</span> Monopóly vychází po ×50 na 23–24 mV, článek ukazuje 35–40 mV. Jde ale
+  o jiné události (Fe prach) s jiným Q, které jsem nefitoval. Absolutní hodnoty proto nejde přímo srovnávat.</li>
+  <li><span class="status part">◐</span> Poměr dipól/monopól u 10° vychází 2,5 proti ~1,6. Pravděpodobně
+  záleží na úhlu kužele iontů (45°), který jsem zvolil sám a který míří přímo na ANT3.</li>
+</ul>
+
+<h2>Obr. 2: vliv předpětí (0, +5, −5 V)</h2>
+<figure>
+  <img class="fig" src="img/shen_obr2_predpeti.png" alt="Vliv předpětí na monopólové a dipólové signály">
+  <figcaption>a, b) Monopól ANT1 při dopadu 45° a c) dipól V<sub>ANT3</sub> − V<sub>ANT4</sub> při dopadu 10°
+  pro předpětí 0, +5 a −5 V (×50).</figcaption>
+</figure>
+<table>
+<tr><th>Monopól ANT1 ×50 (průměr přes 10°, 30°, 45°)</th><th class="num">0 V</th><th class="num">+5 V</th><th class="num">−5 V</th><th>Článek</th></tr>
+<tr><td>elektronová špička</td><td class="num">−33 … −39 mV</td><td class="num">−10 … −15 mV</td><td class="num">−42 … −52 mV</td><td>+5 V: menší; −5 V: větší ✓</td></tr>
+<tr><td>kladný vrchol</td><td class="num">+24 mV / 40 µs</td><td class="num">+58 mV / 24 µs</td><td class="num">+17 … +19 mV / 47 µs</td><td>+5 V: ≈ jako 0 V; −5 V: <b>žádný</b> kladný vrchol, signál zůstává záporný</td></tr>
+<tr><td>dipól při 10° (vrchol)</td><td class="num">60 mV</td><td class="num">57 mV</td><td class="num">61 mV</td><td>≈ 65 / 50 / 25 mV</td></tr>
+<tr><td>dipól při 30° (vrchol)</td><td class="num">20 mV</td><td class="num">20 mV</td><td class="num">21 mV</td><td>≈ 28 / 12 / 10 mV</td></tr>
+<tr><td>dipól při 45°</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>≈ 0 ✓</td></tr>
+</table>
+<ul>
+  <li><span class="status ok">✓</span> <b>Elektronová část sedí.</b> Při +5 V sonda zachytí víc elektronů, takže
+  špička klesne asi na třetinu. Při −5 V elektronů uteče víc a špička vzroste o ~30 %. Článek to popisuje stejně.</li>
+  <li><span class="status bad">✗</span> <b>Iontová část při −5 V nesedí.</b> V článku sonda s −5 V sebere tolik
+  iontů, že monopól zůstává záporný a dipól klesne asi na třetinu. V simulaci ionty uniknou téměř všechny:
+  kladný vrchol zůstává (+18 mV) a dipól se nezmění. Ionty Al s rychlostí 9,8 km/s mají kinetickou energii
+  13 eV, takže bariéru 5 V snadno překonají. Experiment tedy ukazuje na podstatnou část <b>pomalých iontů</b>
+  (energie ≲ 5 eV), kterou model monoenergetického svazku nezachycuje.</li>
+  <li><span class="status part">◐</span> <b>Při +5 V</b> kladný vrchol vzroste 2,4× (24 → 58 mV), protože méně
+  elektronů uteče a čistý odlet kladného náboje je větší. V článku je vrchol podobný jako při 0 V. Absolutní
+  hodnoty se ale liší i proto, že každá událost v Obr. 2 má jiné Q. Kvalitativně článek uvádí, že kladné
+  předpětí zesílí iontovou část signálu vůči elektronové, a to platí.</li>
+  <li><b>Závěr pro model oblaku:</b> závislost na předpětí omezuje rozdělení energií iontů. Svazek s jednou
+  rychlostí 9,8 km/s vysvětlí časy i trend s úhlem, ale ne zachycení iontů při −5 V. Další krok je citlivostní
+  studie s širším rozdělením rychlostí iontů (větší T<sub>i</sub> nebo nižší střední rychlost s rozptylem).</li>
+</ul>
+
+<h2>Diskuse pro článek</h2>
+<ul>
+  <li>Bez fitování parametrů na každou událost reprodukuje simulace geometrické trendy (úhel, symetrie)
+  i časové škály signálu. Amplitudy sedí řádově a po vynásobení ziskem 50 i kvantitativně.</li>
+  <li>Izotropní vypouštění elektronů (polovina se vrací) je pro tvar monopólu klíčové. Simulace to podporuje
+  nezávisle na Shenově modelu.</li>
+  <li>Nejistoty: náboj Q každé události, úhel kužele iontů, hmotnost a teplota iontů, zisk a pásmo zesilovače,
+  přesná geometrie (poloměr koule, umístění terče W).</li>
+  <li>Další krok: z dat na Zenodo (doi:10.5281/zenodo.7047232) vzít naměřené průběhy a srovnávat přímo,
+  včetně filtru zesilovače.</li>
+</ul>
+</main>
+</body>
+</html>

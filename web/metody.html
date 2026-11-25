@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model a metody – DustImpact</title>
+<link rel="stylesheet" href="style.css">
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] } };</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<header><div class="inner">
+  <div class="title">DustImpact – 3D PIC simulace signálů antén při dopadech prachu</div>
+  <div class="subtitle">Pracovní dokumentace validace a podklady pro článek</div>
+  <nav>
+    <a href="index.html">Přehled</a>
+    <a href="milniky.html">Milníky</a>
+    <a href="problem.html">Problém</a>
+    <a href="metody.html" class="active">Model a metody</a>
+    <a href="validace.html">Analytická validace</a>
+    <a href="clanek.html">Srovnání s experimentem</a>
+    <a href="poznamky.html">Deník, otevřené otázky, osnova</a>
+  </nav>
+</div></header>
+<main>
+<h1>Model a numerické metody</h1>
+<p class="lead">Elektrostatický 3D PIC model na pravoúhlé mřížce. Vodiče (těleso sondy a antény) jsou buď
+analytické tvary, nebo geometrie a pole pozadí ze SPIS.</p>
+
+<h2>Částice a pole</h2>
+<ul>
+  <li><b>Makročástice</b> elektronů a iontů jsou rovnoměrně vážené. Pohybují se symplektickým leapfrogem.
+  Náboj se na mřížku ukládá metodou cloud-in-cell (CIC) a pole k částicím se interpoluje trilineárně.</li>
+  <li><b>Vlastní pole</b> oblaku je řešením Poissonovy rovnice
+  \(-\nabla^2 V_{\text{self}} = \rho/\varepsilon_0\) se 7bodovým stencilem.
+  <ul>
+    <li>Okrajové podmínky: V = 0 na vodičích a na uzemněných stěnách boxu.</li>
+    <li>Pevné uzly se z rovnic vylučují, takže matice zůstává symetrická a pozitivně definitní.</li>
+    <li>Řešič je CG s AMG předpodmíněním (PyAMG) a kontrolou rezidua.</li>
+  </ul></li>
+  <li><b>Vnější pole</b> je superpozicí statického pozadí \(V_{bg}\) a odchylek potenciálu vodičů
+  od jejich předpětí: \(V_{ext} = V_{bg} + \sum_a \Delta V_a V_{w,a} + \Delta V_{SC} V_{w,SC}\).</li>
+  <li><b>Váhové potenciály</b> \(V_{w,a}\) (Ramo–Shockley) jsou harmonické funkce na mřížce: rovnají se 1 na
+  vodiči \(a\) a 0 na ostatních vodičích i na hranici boxu. Analytická geometrie je počítá přímo.
+  Pole ze SPIS se po převzorkování na mřížku harmonickou korekcí převedou na přesné Dirichletovy hodnoty.</li>
+</ul>
+
+<h2>Síla u vodičů</h2>
+<p>Mřížka zachytí povrch vodiče jen jako schody. Pole interpolované z uzlů pak v buňkách u povrchu není
+gradientem potenciálu: částice letící šikmo přes plášť by „cítila“ pokles potenciálu až o 10 % jiný,
+než odpovídá rozdílu potenciálů, a nesprávně by unikala nebo se vracela.</p>
+<ul>
+  <li><b>Na povrchu vodiče</b> se pole počítá jednostrannou diferencí směrem k volnému uzlu (ne nulou ani
+  centrální diferencí).</li>
+  <li><b>Ve 3 vrstvách buněk kolem vodičů</b> se síla počítá jako přesný gradient trilineárně interpolovaného
+  <i>celkového</i> potenciálu (vnější + vlastní). Síla je tam přesně konzervativní.</li>
+  <li><b>Dál od vodičů</b> se vnější i vlastní pole interpolují z uzlů stejným způsobem, takže se jejich
+  numerické chyby ve stíněné oblasti ruší. Izolovaná částice zůstává bez vlastní síly (CIC + stejná interpolace).</li>
+</ul>
+<p>Varianta, kde byl jen vnější potenciál počítán jako gradient všude, vnášela do Debyeova
+profilu soustavný posun −5 mV (viz <a href="validace.html#schemata">porovnání schémat</a>).</p>
+
+<h2>Proudy a obvod</h2>
+<p>Indukovaný proud se počítá v nábojově konzervativním tvaru Ramo–Shockleyho věty:</p>
+<p>\[ I_a = \frac{q}{\Delta t}\sum_p \left[ V_{w,a}(\mathbf r_p^{n+1}) - V_{w,a}(\mathbf r_p^{n}) \right]. \]</p>
+<ul>
+  <li>Částice pohlcená vodičem \(a\) končí na \(V_{w,a} = 1\). Její zbytkový příspěvek se započte jako sebraný proud.</li>
+  <li>Integrál proudu podél libovolné dráhy proto přesně odpovídá změně indukovaného náboje.</li>
+</ul>
+<p><b>Plovoucí sonda</b> (<code>toggles.enable_floating_spacecraft</code>): těleso je další elektrodou obvodu.
+Napětí elektrod splňují</p>
+<p>\[ \left(C_{\text{vac}} + \mathrm{diag}(C_{\text{ant}}, C_{SC})\right)\dot{\mathbf V} = \mathbf I - G(\mathbf V - \mathbf V_{\text{bias}}), \]</p>
+<ul>
+  <li>\(C_{\text{vac}}\) je vakuová kapacitní matice vodičů spočtená z váhových potenciálů diskrétním
+  Gaussovým zákonem, tedy konzistentně s indukovaným nábojem \(-q V_w\).</li>
+  <li>\(C_{\text{ant}}, C_{SC}\) jsou kapacity odečítací elektroniky.</li>
+  <li>Proud kroku je průměr přes krok, a proto je během kroku konstantní (RK4). Bez svodových odporů se náboj zachovává přesně.</li>
+</ul>
+
+<h2>Tenké antény (sub-grid model)</h2>
+<p>Drát o poloměru \(a \ll \Delta x\) se na mřížce chová jako drát s efektivním poloměrem \(r_{\text{eff}} \sim \Delta x\).
+Kapacita i váhový potenciál drátu tak vycházejí o 30–100 % chybně. Model proto přiřazuje uzlům drátu
+náboj drátu se skutečným poloměrem:</p>
+<p>\[ (-\nabla^2 V)_n + \beta_n V_n = \beta_n V_{\text{drát}}, \qquad \beta_n = \frac{2\pi w_n}{\Delta V \ln(r_{\text{eff}}/a)}. \]</p>
+<ul>
+  <li>Efektivní poloměr \(r_{\text{eff}}\) se kalibruje numericky na dlouhém pomocném drátu, který má stejný
+  směr a stejnou polohu vůči mřížce. Pro řadu uzlů podél osy mřížky vychází 0,187 h; teorie mřížkové
+  Greenovy funkce dává 0,1985 h.</li>
+  <li>Matice zůstává symetrická a pozitivně definitní a Greenova reciprocita (Ramo–Shockley) platí přesně.</li>
+</ul>
+
+<h2>Oblak plazmatu z dopadu</h2>
+<ul>
+  <li>Oblak vzniká v bodě, kde dráha prachu poprvé protne povrch sondy. Celkový náboj Q je rozdělený rovnoměrně
+  mezi makročástice.</li>
+  <li><b>Elektrony</b>: poloviční Maxwell od povrchu (<code>half_maxwellian</code>), nebo plný Maxwell
+  (<code>isotropic</code>). V izotropním případě se polovina elektronů hned vrátí na sondu, jak předpokládá
+  Shenův model.</li>
+  <li><b>Ionty</b>: kuželový svazek s rychlostí \(v_i\) a polovičním vrcholovým úhlem \(\theta_{\max}\) kolem
+  normály. Směry jsou rovnoměrné v prostorovém úhlu, k nim se přidá tepelný rozptyl \(T_i\). Při \(v_i = 0\)
+  jsou ionty tepelný poloviční Maxwell.</li>
+</ul>
+
+<h2>Diskretizační chyba schodovité koule</h2>
+<figure>
+  <img class="fig" src="img/schodovita_koule.png" alt="Odchylka potenciálu voxelizované koule od Debye-Hückelova profilu v závislosti na R/dx">
+  <figcaption>Odchylka stíněného potenciálu voxelizované koule od otevřeného Debye-Hückelova profilu
+  (slupka r = 1,7–2,5 R) v závislosti na rozlišení. Výpočet je bez částic, takže ukazuje samotnou chybu mřížky.
+  Schodovitá koule se chová jako menší koule. Chyba klesá zhruba nepřímo úměrně rozlišení a kolísá podle toho,
+  jak uzly padnou na povrch. Proto validační běh <code>debye2</code> používá 101³ uzlů (R/dx = 7,1).</figcaption>
+</figure>
+
+<h2>Implementace a reprodukovatelnost</h2>
+<ul>
+  <li>Balíček <code>dust_impact</code>, konfigurace JSON validovaná Pydantic schématem (<code>schema/config.schema.json</code>).</li>
+  <li>Testy: <code>python -m unittest discover -s tests</code> (166 testů, 2 očekávaná selhání:
+  průlet částice drátem během jednoho kroku a syntetické pozadí).</li>
+  <li>Validační skripty: <code>scripts/validation/</code> (viz README tamtéž), obrázky tohoto webu: <code>web/make_figures.py</code>.</li>
+</ul>
+</main>
+</body>
+</html>

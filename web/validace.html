@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytická validace – DustImpact</title>
+<link rel="stylesheet" href="style.css">
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] } };</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</head>
+<body>
+<header><div class="inner">
+  <div class="title">DustImpact – 3D PIC simulace signálů antén při dopadech prachu</div>
+  <div class="subtitle">Pracovní dokumentace validace a podklady pro článek</div>
+  <nav>
+    <a href="index.html">Přehled</a>
+    <a href="milniky.html">Milníky</a>
+    <a href="problem.html">Problém</a>
+    <a href="metody.html">Model a metody</a>
+    <a href="validace.html" class="active">Analytická validace</a>
+    <a href="clanek.html">Srovnání s experimentem</a>
+    <a href="poznamky.html">Deník, otevřené otázky, osnova</a>
+  </nav>
+</div></header>
+<main>
+<h1>Analytická validace</h1>
+<p class="lead">Ověření numeriky proti úlohám se známým řešením. Všechny výsledky jsou z finální verze kódu
+(konzervativní síla u vodičů, plovoucí sonda, tenký drát).</p>
+
+<h2>1. Debyeova koule</h2>
+<p>Koule R = 1 m s pevným potenciálem V₀ = 0,5 V v plazmatu n = 10⁸ m⁻³, T<sub>e</sub> = T<sub>i</sub> = 2 eV
+(λ<sub>De</sub> = 1,05 m). Box ±7 m má uzemněné stěny, částice jsou periodické a od koule se odrážejí.
+Simulovaný potenciál je zprůměrovaný přes kulové slupky a přes snímky po 5 T<sub>pe</sub>.</p>
+<p>Simulaci srovnávám se dvěma referencemi:</p>
+<ul>
+  <li><b>Rovnováha v uzavřeném boxu</b> na stejné mřížce: Newtonovo řešení
+  \(-\nabla^2\phi = \frac{e}{\varepsilon_0}(n_i - C_e e^{\phi/T_e})\) se zachováním počtu elektronů.
+  Pro pohyblivé ionty i \(n_i = C_i e^{-\phi/T_i}\). Toto je přesný cíl PIC výpočtu.</li>
+  <li><b>Otevřený Debye-Hückel</b> \(V_0 \frac{R}{r} e^{-(r-R)/\lambda}\). Od rovnováhy v boxu se liší
+  kladným posunem daleko od koule (zachování elektronů v uzavřeném boxu) a schodovitostí koule.</li>
+</ul>
+<figure>
+  <img class="fig" src="img/debye_profily.png" alt="Profily potenciálu Debyeovy koule">
+  <figcaption>Profily potenciálu. a) Nehybné ionty (m<sub>i</sub> = 10⁴ amu), 101³ uzlů, 5,4 M makročástic,
+  27 T<sub>pe</sub>. b) Pohyblivé ionty (m<sub>i</sub>/m<sub>e</sub> = 182), 71³ uzlů, 2,7 M makročástic,
+  135 T<sub>pe</sub> ≈ 10 T<sub>pi</sub>. Rovnováha v boxu na stejné mřížce (plná čára) je cíl PIC;
+  Debye-Hückel (čárkovaně) je otevřený prostor.</figcaption>
+</figure>
+<table>
+<tr><th>Běh</th><th class="num">rms (PIC − rovnováha)</th><th class="num">odchylka ve slupkách</th><th class="num">šum snímku (uzel)</th><th>Poznámka</th></tr>
+<tr><td>nehybné ionty, 101³</td><td class="num">8,6 mV</td><td class="num">−1,4 … +3,8 mV</td><td class="num">9,9 mV</td><td>rms určují uzly u schodovitého povrchu a statický šum nehybných iontů</td></tr>
+<tr><td>pohyblivé ionty, 71³</td><td class="num">2,7 mV</td><td class="num">−1,8 … +2,2 mV</td><td class="num">17 mV</td><td>λ<sub>eff</sub> = λ<sub>De</sub>/√2 = 0,74 m; reference s nehybnými ionty dává 14 mV, takže test oba případy jasně rozliší</td></tr>
+</table>
+<div class="note">Statický šum: nehybné ionty jsou rozmístěné náhodně a každý běh jinak. Časově zprůměrovaný
+potenciál proto ve slupkách kolísá o 8–9 mV a vzory z první a druhé poloviny běhu se shodují z 90 %.
+Rozdíly 2–3 mV mezi jednotlivými běhy jsou proto na hranici statistické chyby. Pro článek doporučuji
+pevnou počáteční hodnotu generátoru nebo více běhů.</div>
+
+<h3 id="schemata">Vliv výpočtu síly u vodičů</h3>
+<figure>
+  <img class="fig" src="img/debye2_odchylky_schemata.png" alt="Odchylka od rovnováhy pro tři schémata síly">
+  <figcaption>Odchylka slupkového profilu od rovnováhy v boxu pro tři verze výpočtu síly (stejná konfigurace,
+  různé náhodné rozmístění). Verze, kde se jen vnější pole počítalo jako gradient všude, dává soustavný posun
+  −5 mV. Finální verze (gradient celkového potenciálu ve 3 vrstvách u vodičů, jinde interpolace z uzlů) je na
+  úrovni původního výpočtu.</figcaption>
+</figure>
+
+<h2>2. Únik a návrat částic oblaku u koule s předpětím</h2>
+<p>Testovací částice (bez vlastního pole) startují u koule R = 7,5 cm s potenciálem V<sub>SC</sub> v uzemněném
+boxu ±0,6 m. Částice daného druhu uteče, pokud její energie překoná bariéru
+\(x = q(0 - V_{\text{start}})/T\). Pro rozdělení rychlostí s Maxwellovou energií platí
+\(P = \mathrm{erfc}\sqrt{x} + 2\sqrt{x/\pi}\,e^{-x}\).</p>
+<table>
+<tr><th>Případ</th><th class="num">PIC</th><th class="num">teorie</th><th class="num">před opravou síly</th></tr>
+<tr><td>+5 V, elektrony (T = 2 eV)</td><td class="num">18,7 %</td><td class="num">19,2 %</td><td class="num">23,3 %</td></tr>
+<tr><td>−5 V, ionty (T = 5 eV)</td><td class="num">59,0 %</td><td class="num">59,5 %</td><td class="num">62,3 %</td></tr>
+<tr><td>0 V, elektrony i ionty</td><td class="num">100 %</td><td class="num">100 %</td><td class="num">100 %</td></tr>
+<tr><td>změna energie iontů za 20 µs</td><td class="num">≈ 1 meV</td><td class="num">0</td><td class="num">+300 meV (za 200 µs)</td></tr>
+</table>
+<p>Tento test odhalil dvě chyby výpočtu síly u vodičů: nulové a později neúplné pole na povrchu. Popis je
+v <a href="poznamky.html">deníku</a>. Spouští se příkazem
+<code>python scripts/validation/escape_check.py inputs/config_validation_escape_m5.json --steps 3000</code>.</p>
+
+<h2>3. Obvod, kapacity a tenký drát (jednotkové testy)</h2>
+<table>
+<tr><th>Test</th><th>Analytická hodnota</th><th>Výsledek</th></tr>
+<tr><td>vázaný RC obvod anténa–sonda, konstantní proudy</td><td>maticová exponenciála</td><td>shoda 10⁻⁹</td></tr>
+<tr><td>náboj odlétající od izolované koule</td><td>\(C V_{SC} = q[V_w(r) - V_w(r_0)]\)</td><td>přesně (10⁻⁶)</td></tr>
+<tr><td>totéž proti obrazu náboje</td><td>\(q(R/r - R/r_0)/4\pi\varepsilon_0 R\)</td><td>3,4 % (box, schodovitá koule)</td></tr>
+<tr><td>iont dopadne na kouli</td><td>celý náboj skončí na sondě</td><td>přesně</td></tr>
+<tr><td>kapacita koule v uzemněném boxu</td><td>meze pro kouli v kouli</td><td>v mezích</td></tr>
+<tr><td>efektivní poloměr řady uzlů podél osy</td><td>0,1985 h</td><td>0,187 h (−6 %)</td></tr>
+<tr><td>kapacita drátu 0,5 m × 1 mm (3 orientace, 2 mřížky)</td><td>\(2\pi\varepsilon_0 L/(\ln(L/a) - 0{,}307)\) + box</td><td>±8 % (voxelový drát +30 až +100 %)</td></tr>
+<tr><td>Greenova reciprocita tenkého drátu</td><td>\(Q = -q V_w(\mathbf r)\)</td><td>10⁻⁵</td></tr>
+<tr><td>práce síly po šikmých drahách u koule</td><td>= ΔV</td><td>do 1 % (R/dx = 2,5)</td></tr>
+<tr><td>model oblaku: kuželový svazek, izotropní elektrony</td><td>momenty rozdělení</td><td>0,1–1 %</td></tr>
+</table>
+
+<h2>Laboratorní geometrie: kapacity</h2>
+<table>
+<tr><th>Kapacita</th><th class="num">bez modelu tenkého drátu</th><th class="num">s modelem</th><th>Poznámka</th></tr>
+<tr><td>vlastní kapacita antény (27 cm × 0,8 mm)</td><td class="num">7,7 pF</td><td class="num">2,9 pF</td><td>tenký drát ve volném prostoru analyticky ≈ 2,7 pF</td></tr>
+<tr><td>vazba anténa–sonda</td><td class="num">−2,45 pF</td><td class="num">−0,94 pF</td><td></td></tr>
+<tr><td>sonda</td><td class="num">13,1 pF</td><td class="num">9,5 pF</td><td>samotná koule 8,3 pF</td></tr>
+</table>
+</main>
+</body>
+</html>

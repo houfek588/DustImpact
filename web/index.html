@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DustImpact – validace</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="inner">
+  <div class="title">DustImpact – 3D PIC simulace signálů antén při dopadech prachu</div>
+  <div class="subtitle">Pracovní dokumentace validace a podklady pro článek</div>
+  <nav>
+    <a href="index.html" class="active">Přehled</a>
+    <a href="milniky.html">Milníky</a>
+    <a href="problem.html">Problém</a>
+    <a href="metody.html">Model a metody</a>
+    <a href="validace.html">Analytická validace</a>
+    <a href="clanek.html">Srovnání s experimentem</a>
+    <a href="poznamky.html">Deník, otevřené otázky, osnova</a>
+  </nav>
+</div></header>
+<main>
+<h1>Přehled</h1>
+<p class="lead">Simulátor <code>dust_impact</code> počítá ve 3D metodou particle-in-cell (PIC) expanzi plazmatu
+vzniklého dopadem prachové částice na sondu a signály, které tento oblak vyvolá na tělese sondy a anténách.
+Tato stránka shromažďuje metody, výsledky validace a srovnání s laboratorním experimentem
+Shen et al. (2023) jako podklad pro budoucí článek.</p>
+
+<h2>Milníky</h2>
+<table>
+<tr><th>Milník</th><th>Stav</th></tr>
+<tr><td><a href="milniky.html#m1">1. Ověření proti analytickému řešení Debyeovy koule</a></td><td><span class="status part">◐ fyzika ověřena; chybí konvergence, statistika, SPIS</span></td></tr>
+<tr><td><a href="milniky.html#m2">2. Ověření proti laboratornímu měření Shen et al. (2023)</a></td><td><span class="status part">◐ geometrie, časy a elektrony sedí; ionty při −5 V ne</span></td></tr>
+<tr><td><a href="milniky.html#m3">3. Dopad prachu na zjednodušený model Solar Orbiteru</a> – hlavní téma článku</td><td><span class="status todo">○ chybí okolní plazma a vstřikování částic</span></td></tr>
+</table>
+
+<h2>Stav validace</h2>
+<table>
+<tr><th>Oblast</th><th>Test</th><th>Výsledek</th><th>Stav</th></tr>
+<tr><td>Elektrostatika</td><td>Debyeovo stínění, nehybné ionty</td><td>odchylka od rovnováhy v boxu ≤ 3 mV ve slupkách (V₀ = 0,5 V)</td><td><span class="status ok">✓ potvrzeno</span></td></tr>
+<tr><td>Elektrostatika</td><td>Debyeovo stínění, pohyblivé ionty</td><td>λ<sub>eff</sub> = λ<sub>De</sub>/√2 = 0,74 m; rms 2,7 mV</td><td><span class="status ok">✓ potvrzeno</span></td></tr>
+<tr><td>Dynamika částic</td><td>únik a návrat částic oblaku u koule s předpětím</td><td>ionty 59,0 % (teorie 59,5 %), elektrony 18,7 % (19,2 %)</td><td><span class="status ok">✓ potvrzeno</span></td></tr>
+<tr><td>Obvod</td><td>plovoucí sonda, indukovaný náboj, RC vybíjení</td><td>zachování náboje přesně; obraz náboje 3,4 % od analytiky</td><td><span class="status ok">✓ potvrzeno</span></td></tr>
+<tr><td>Geometrie</td><td>kapacita tenkého drátu</td><td>±8 % od vzorce pro tenký válec (bez modelu +30 až +100 %)</td><td><span class="status ok">✓ potvrzeno</span></td></tr>
+<tr><td>Experiment</td><td>Shen et al. 2023, Obr. 6 (monopóly)</td><td>časy a kladný vrchol sedí; elektronová špička ~1,5× větší</td><td><span class="status part">◐ částečně</span></td></tr>
+<tr><td>Experiment</td><td>Shen et al. 2023, Obr. 2, 0 V (dipól podle úhlu)</td><td>trend 10° → 30° → 45° i doba ~30 µs sedí</td><td><span class="status part">◐ částečně</span></td></tr>
+<tr><td>Experiment</td><td>Shen et al. 2023, Obr. 2, ±5 V</td><td>elektronová špička podle předpětí sedí; zachycení iontů při −5 V model nezachytí</td><td><span class="status part">◐ částečně</span></td></tr>
+<tr><td>Nezávislý kód</td><td>SPIS, stejná Debyeova úloha</td><td>plánováno</td><td><span class="status todo">○ čeká</span></td></tr>
+</table>
+
+<div class="cards">
+  <div class="card"><h3><a href="milniky.html">Milníky</a></h3><p>Tři milníky rozepsané do kroků s kritérii přijetí a stavem.</p></div>
+  <div class="card"><h3><a href="problem.html">Problém</a></h3><p>Proč antény registrují dopady prachu a co z toho chceme vyčíst.</p></div>
+  <div class="card"><h3><a href="metody.html">Model a metody</a></h3><p>PIC, Poisson, Ramo–Shockley, plovoucí sonda, tenký drát, model oblaku.</p></div>
+  <div class="card"><h3><a href="validace.html">Analytická validace</a></h3><p>Debyeova koule, únik částic, kapacity, zachování energie.</p></div>
+  <div class="card"><h3><a href="clanek.html">Srovnání s experimentem</a></h3><p>Reprodukce Obr. 6 a Obr. 2 z Shen et al. (2023).</p></div>
+  <div class="card"><h3><a href="poznamky.html">Deník a osnova</a></h3><p>Chyby nalezené validací, otevřené otázky, návrh osnovy článku.</p></div>
+</div>
+
+<footer>Obrázky v <code>web/img</code> vytváří <code>python web/make_figures.py</code> z výsledků v
+<code>outputs/server/validation/</code>. Stav k 25. 11. 2026.</footer>
+</main>
+</body>
+</html>

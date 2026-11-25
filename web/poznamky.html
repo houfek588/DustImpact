@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deník a osnova – DustImpact</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="inner">
+  <div class="title">DustImpact – 3D PIC simulace signálů antén při dopadech prachu</div>
+  <div class="subtitle">Pracovní dokumentace validace a podklady pro článek</div>
+  <nav>
+    <a href="index.html">Přehled</a>
+    <a href="milniky.html">Milníky</a>
+    <a href="problem.html">Problém</a>
+    <a href="metody.html">Model a metody</a>
+    <a href="validace.html">Analytická validace</a>
+    <a href="clanek.html">Srovnání s experimentem</a>
+    <a href="poznamky.html" class="active">Deník, otevřené otázky, osnova</a>
+  </nav>
+</div></header>
+<main>
+<h1>Deník, otevřené otázky a osnova článku</h1>
+
+<h2>Chyby nalezené a opravené validací</h2>
+<p>Seznam se hodí do metodické části článku: ukazuje, co analytické testy odhalí a proč jsou potřeba.</p>
+<table>
+<tr><th>Chyba</th><th>Jak se projevila</th><th>Odhalil ji</th><th>Oprava</th></tr>
+<tr><td>Laplaceův řešič pro váhové potenciály: jednotkové řádky, GMRES zastavený po 50 iteracích</td><td>váhový potenciál antén lokálně chybný o 10 %</td><td>test Ramo–Shockleyho podmínek</td><td>vyloučení pevných uzlů, CG + AMG s kontrolou rezidua</td></tr>
+<tr><td>Odraz částic od koule: test „uvnitř“ a odrazová plocha se lišily</td><td>27 % odražených elektronů se znovu zachytilo; hustota u povrchu 7× místo 1,16×</td><td>Debyeova koule</td><td>jednotný test tělesa pro kolizi i odraz</td></tr>
+<tr><td>Pole ve vodivých uzlech nastavené na nulu</td><td>částice cítily 4,38 V místo 4,76 V, unikalo 23 % elektronů místo 19 %</td><td>únik částic</td><td>jednostranná diference na povrchu</td></tr>
+<tr><td>Pole interpolované z uzlů u schodovitého povrchu</td><td>pro šikmé dráhy chyba až 0,4 V; únik iontů 62 % místo 59,5 %</td><td>únik částic + kontrola energie po přímkách</td><td>gradient celkového potenciálu ve 3 vrstvách u vodičů</td></tr>
+<tr><td>Vnější pole jako gradient všude, vlastní pole z uzlů</td><td>posun Debyeova profilu o −5 mV</td><td>Debyeova koule</td><td>stejné zacházení s oběma složkami</td></tr>
+<tr><td>Obvod: proud prvního kroku se nezapočítal, posun o půl kroku</td><td>chyba zachování náboje 0,2–0,4 %</td><td>test obrazu náboje</td><td>proud konstantní během kroku</td></tr>
+<tr><td>Teplota iontů oblaku se přepisovala teplotou elektronů</td><td>T<sub>i</sub> se ignorovala</td><td>kontrola konfigurace testu úniku</td><td>oprava načítání konfigurace</td></tr>
+<tr><td>Start prachu na povrchu → dopad na odvrácené straně</td><td>oblak na opačné polokouli, antény přeznačené</td><td>vyhodnocení Obr. 6</td><td>prodloužení dráhy proti směru letu + varování</td></tr>
+<tr><td>Pozadí SPIS: přehozené osy (Fortran pořadí), nulové potenciály v nesíťovaných vodičích</td><td>pozadí neodpovídalo SPIS</td><td>srovnání pozadí se SPIS</td><td><code>order='F'</code>, doplnění z nejbližšího bodu sítě</td></tr>
+</table>
+
+<h2>Otevřené otázky</h2>
+<ul>
+  <li><b>Zisk zesilovače</b>: ukazují grafy Shen et al. napětí za zesilovačem (×50)? Ověřit v Shen et al. (2021a)
+  nebo v datech na Zenodo.</li>
+  <li><b>Elektronová špička</b> je asi 1,5× větší než v článku. Kolik vysvětlí dolní propust 5 MHz? Kolik
+  počáteční rozdělení elektronů a T<sub>e</sub>?</li>
+  <li><b>Úhel kužele iontů</b> (zvoleno 45°) ovlivňuje poměr dipól/monopól u 10°. Pomohla by citlivostní
+  studie 20°, 30°, 45° a 60°.</li>
+  <li><b>Rozdělení energií iontů.</b> Při −5 V experiment ukazuje silné zachycení iontů sondou, simulace
+  s monoenergetickým svazkem (Al, 9,8 km/s, 13 eV) téměř žádné. Je potřeba podstatná část iontů s energií
+  ≲ 5 eV: širší rozdělení rychlostí, těžší a pomalejší ionty, nebo pomalejší složka oblaku.</li>
+  <li><b>Poloměr modelu sondy</b>: článek píše „7.5 cm in diameter“.</li>
+  <li><b>Statistika</b>: pevná počáteční hodnota generátoru, nebo souběh více běhů pro odhad chyby; tichý
+  start (quiet start) pro Debyeovy testy.</li>
+  <li>Dvě známá selhání testů:
+  <ul>
+    <li>průlet částice tenkým drátem během jednoho kroku (sběr na anténách);</li>
+    <li>syntetické pozadí bez vstupních souborů.</li>
+  </ul></li>
+</ul>
+
+<h2>Plán dalších výpočtů</h2>
+<table>
+<tr><th>Výpočet</th><th>Účel</th><th>Stav</th></tr>
+<tr><td>Obr. 2, ±5 V × 10°/30°/45°</td><td>vliv předpětí</td><td><span class="status ok">hotovo</span></td></tr>
+<tr><td>Obr. 2, −5 V, 10° a 45° s širším rozdělením energií iontů (např. v<sub>i</sub> 5–10 km/s, T<sub>i</sub> 5–15 eV, ionty Fe/W)</td><td>vysvětlit zachycení iontů při −5 V</td><td><span class="status todo">plán</span></td></tr>
+<tr><td>SPIS: Debyeova koule s pohyblivými ionty</td><td>srovnání s nezávislým kódem</td><td><span class="status todo">plán</span></td></tr>
+<tr><td>Obr. 6 na 101³ nebo s 2× více částicemi</td><td>numerická konvergence</td><td><span class="status todo">plán</span></td></tr>
+<tr><td>citlivost na úhel kužele a T<sub>e</sub></td><td>nejistoty volných parametrů</td><td><span class="status todo">plán</span></td></tr>
+<tr><td>filtr zesilovače 270 Hz – 5 MHz ve zpracování</td><td>srovnání tvaru špičky</td><td><span class="status todo">plán (bez nových běhů)</span></td></tr>
+<tr><td>srovnání s naměřenými průběhy (Zenodo)</td><td>kvantitativní validace</td><td><span class="status todo">plán</span></td></tr>
+<tr><td>sběr z okolního plazmatu (OML), proudící vítr, geometrie SPIS</td><td>použití pro Solar Orbiter</td><td><span class="status todo">později</span></td></tr>
+</table>
+
+<h2>Návrh osnovy článku</h2>
+<ol>
+  <li><b>Úvod</b>: detekce prachu anténami, elektrostatický model (Shen et al.), motivace pro 3D PIC.</li>
+  <li><b>Model</b>:
+  <ul>
+    <li>PIC, Poissonův řešič;</li>
+    <li>Ramo–Shockley v nábojově konzervativním tvaru;</li>
+    <li>plovoucí sonda a kapacitní matice;</li>
+    <li>tenký drát;</li>
+    <li>model oblaku;</li>
+    <li>konzervativní síla u vodičů.</li>
+  </ul></li>
+  <li><b>Verifikace</b>:
+  <ul>
+    <li>Debyeova koule s nehybnými i pohyblivými ionty;</li>
+    <li>únik částic podle předpětí;</li>
+    <li>kapacity;</li>
+    <li>tabulka chyb, které testy odhalily.</li>
+  </ul></li>
+  <li><b>Validace proti laboratoři</b>:
+  <ul>
+    <li>Obr. 6 (tvar monopólu, role izotropních elektronů);</li>
+    <li>Obr. 2 (dipól podle úhlu a předpětí);</li>
+    <li>citlivost na volné parametry.</li>
+  </ul></li>
+  <li><b>Diskuse</b>:
+  <ul>
+    <li>co PIC přidává k analytickému modelu (stínění, vazba vodičů, úhlové rozdělení);</li>
+    <li>omezení.</li>
+  </ul></li>
+  <li><b>Aplikace</b> (případně další článek): Solar Orbiter, pozadí ze SPIS, sluneční vítr.</li>
+</ol>
+
+<h2>Reprodukovatelnost</h2>
+<pre><code># testy
+python -m unittest discover -s tests
+
+# validační běhy (server)
+python -u main.py --config inputs/config_analytical_debye2.json --dim 3 --no-visualize
+python -u main.py --config inputs/config_validation_debye_ions.json --dim 3 --no-visualize
+python -u main.py --config inputs/config_shen2023_fig6.json --dim 3 --no-visualize
+python -u main.py --config inputs/config_shen2023_fig2_0V_10deg.json --dim 3 --no-visualize
+
+# vyhodnocení
+python scripts/validation/debye_profile.py --config inputs/config_analytical_debye2.json --results outputs/out_analytical_debye2.h5
+python scripts/validation/escape_check.py inputs/config_validation_escape_m5.json --steps 3000
+
+# obrázky tohoto webu
+python web/make_figures.py</code></pre>
+</main>
+</body>
+</html>
