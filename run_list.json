@@ -1,0 +1,10 @@
+{
+    "args": [],
+    "skip_existing": true,
+    "runs": [
+        "inputs/series/A_lab_convergence/*.json",
+        "inputs/series/C_statistics/*.json",
+        "inputs/series/D_ion_sensitivity/*.json",
+        "inputs/series/B_debye_convergence/*.json"
+    ]
+}

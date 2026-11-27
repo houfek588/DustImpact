@@ -222,11 +222,13 @@ def load_and_validate_config(config_file: str) -> Tuple[SimulationConfigSchema, 
     Raises ValueError with formatted diagnostic output if validation fails.
     Returns (validated_schema, base_dir).
     """
-    if not os.path.exists(config_file) and os.path.exists("inputs/config.json"):
-        config_file = "inputs/config.json"
-
+    # Only the default name may fall back to inputs/config.json; an explicitly given configuration that
+    # does not exist is an error (silently running another configuration would waste whole runs)
     if not os.path.exists(config_file):
-        config_file = "config.json"
+        if os.path.basename(config_file) == "config.json" and os.path.exists(os.path.join("inputs", "config.json")):
+            config_file = os.path.join("inputs", "config.json")
+        else:
+            raise FileNotFoundError(f"Konfigurační soubor neexistuje: {config_file!r}")
 
     config_abs_path = os.path.abspath(config_file)
     base_dir = os.path.dirname(config_abs_path)

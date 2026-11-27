@@ -108,10 +108,10 @@
 python -m unittest discover -s tests
 
 # validační běhy (server)
-python -u main.py --config inputs/config_analytical_debye2.json --dim 3 --no-visualize
-python -u main.py --config inputs/config_validation_debye_ions.json --dim 3 --no-visualize
-python -u main.py --config inputs/config_shen2023_fig6.json --dim 3 --no-visualize
-python -u main.py --config inputs/config_shen2023_fig2_0V_10deg.json --dim 3 --no-visualize
+python -u main.py --config inputs/config_analytical_debye2.json --no-visualize
+python -u main.py --config inputs/config_validation_debye_ions.json --no-visualize
+python -u main.py --config inputs/config_shen2023_fig6.json --no-visualize
+python -u main.py --config inputs/config_shen2023_fig2_0V_10deg.json --no-visualize
 
 # vyhodnocení
 python scripts/validation/debye_profile.py --config inputs/config_analytical_debye2.json --results outputs/out_analytical_debye2.h5

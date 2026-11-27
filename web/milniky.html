@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milníky – DustImpact</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="inner">
+  <div class="title">DustImpact – 3D PIC simulace signálů antén při dopadech prachu</div>
+  <div class="subtitle">Pracovní dokumentace validace a podklady pro článek</div>
+  <nav>
+    <a href="index.html">Přehled</a>
+    <a href="milniky.html" class="active">Milníky</a>
+    <a href="problem.html">Problém</a>
+    <a href="metody.html">Model a metody</a>
+    <a href="validace.html">Analytická validace</a>
+    <a href="clanek.html">Srovnání s experimentem</a>
+    <a href="poznamky.html">Deník, otevřené otázky, osnova</a>
+  </nav>
+</div></header>
+<main>
+<h1>Milníky</h1>
+<p class="lead">Hlavním tématem článku je simulace dopadu prachové částice na zjednodušený model Solar Orbiteru
+(milník 3). Milníky 1 a 2 prokazují, že simulátor je numericky spolehlivý (konvergence, statistika) a fyzikálně
+přesný: nejdřív proti analytickému řešení, pak proti laboratornímu měření.</p>
+
+<table>
+<tr><th>Milník</th><th>Cíl</th><th>Stav</th></tr>
+<tr><td><a href="#m1">1. Debyeova koule</a></td><td>elektrostatika a plazma proti analytickému řešení; konvergence a statistika</td><td><span class="status part">◐ fyzika ověřena, chybí konvergence a SPIS</span></td></tr>
+<tr><td><a href="#m2">2. Laboratoř Shen et al. (2023)</a></td><td>signály monopólů a dipólů, závislost na místě dopadu a předpětí</td><td><span class="status part">◐ geometrie a elektrony sedí, ionty při −5 V ne</span></td></tr>
+<tr><td><a href="#m3">3. Solar Orbiter</a></td><td>dopad prachu na zjednodušený model sondy ve slunečním větru</td><td><span class="status todo">○ chybí funkce kódu</span></td></tr>
+</table>
+
+<h2 id="m1">Milník 1: ověření proti analytickému řešení Debyeovy koule</h2>
+<p><b>Co prokazuje:</b> samosouhlasné řešení Poissonovy rovnice s částicemi, okrajové podmínky na vodičích,
+normalizaci náboje a pohyb částic v rovnováze. Navíc konvergenci vůči mřížce, počtu částic a časovému kroku.</p>
+<p><b>Kritérium přijetí:</b> odchylka slupkového profilu od rovnováhy v uzavřeném boxu menší než statistická chyba
+(odhad 2–3 mV, tj. &lt; 1 % V₀) a klesající s rozlišením. Stínicí délka λ<sub>De</sub> pro nehybné ionty,
+λ<sub>De</sub>/√2 pro pohyblivé ionty.</p>
+<table>
+<tr><th>Krok</th><th>Popis</th><th>Konfigurace / nástroj</th><th>Stav</th></tr>
+<tr><td>1.1</td><td>stínění s nehybnými ionty proti rovnováze v boxu a Debye-Hückelovi</td><td><code>config_analytical_debye2.json</code></td><td><span class="status ok">✓ ≤ 3 mV</span></td></tr>
+<tr><td>1.2</td><td>stínění s pohyblivými ionty (λ<sub>De</sub>/√2)</td><td><code>config_validation_debye_ions.json</code></td><td><span class="status ok">✓ rms 2,7 mV</span></td></tr>
+<tr><td>1.3</td><td>chyba geometrie bez částic (schodovitá koule)</td><td><code>scripts/validation/staircase_convergence.py</code></td><td><span class="status ok">✓</span></td></tr>
+<tr><td>1.4</td><td>pevná počáteční hodnota generátoru náhodných čísel v konfiguraci</td><td><code>numeric.random_seed</code></td><td><span class="status ok">✓</span></td></tr>
+<tr><td>1.5</td><td>konvergence vůči mřížce: 51³, 71³, 101³ při stejném počtu částic na buňku</td><td><code>inputs/series/B_*</code></td><td><span class="status part">◐ konfigurace připraveny</span></td></tr>
+<tr><td>1.6</td><td>konvergence vůči počtu částic a časovému kroku</td><td><code>inputs/series/B_*</code></td><td><span class="status part">◐ konfigurace připraveny</span></td></tr>
+<tr><td>1.7</td><td>statistika: 3 běhy s různou počáteční hodnotou → chyba profilu</td><td><code>inputs/series/C_*</code></td><td><span class="status part">◐ konfigurace připraveny</span></td></tr>
+<tr><td>1.8</td><td>srovnání se SPIS (stejná koule, pohyblivé ionty, otevřená hranice)</td><td>SPIS</td><td><span class="status todo">○</span></td></tr>
+</table>
+<p><b>Výstup do článku:</b> graf profilů (simulace, rovnováha, Debye-Hückel), graf konvergence odchylky vůči
+rozlišení, tabulka statistické chyby, srovnání se SPIS.</p>
+
+<h2 id="m2">Milník 2: ověření proti laboratornímu měření Shen et al. (2023)</h2>
+<p><b>Co prokazuje:</b> celý řetězec od oblaku plazmatu přes indukovaný a sebraný náboj po napětí elektronických
+obvodů. Zahrnuje plovoucí sondu, kapacitní vazbu vodičů, tenké antény a odezvu na místo dopadu a předpětí.</p>
+<p><b>Kritérium přijetí:</b> časy signálu (špička, přechod přes nulu, vrchol, vybíjení) do ~20 %, trendy dipólu
+s úhlem a předpětím, amplitudy v rozsahu variability měření. Podpůrně analytické testy úniku částic a zachování
+energie.</p>
+<table>
+<tr><th>Krok</th><th>Popis</th><th>Konfigurace / nástroj</th><th>Stav</th></tr>
+<tr><td>2.1</td><td>únik a návrat částic oblaku podle předpětí (analyticky)</td><td><code>config_validation_escape_*.json</code>, <code>escape_check.py</code></td><td><span class="status ok">✓ ±0,5 bodu</span></td></tr>
+<tr><td>2.2</td><td>plovoucí sonda, kapacitní matice, tenký drát (jednotkové testy)</td><td><code>tests/</code></td><td><span class="status ok">✓</span></td></tr>
+<tr><td>2.3</td><td>Obr. 6: monopóly, dopad 45°, 0 V</td><td><code>config_shen2023_fig6.json</code></td><td><span class="status part">◐ časy a vrchol ✓, špička 1,5×</span></td></tr>
+<tr><td>2.4</td><td>Obr. 2, 0 V: dipól podle úhlu 10°/30°/45°</td><td><code>config_shen2023_fig2_0V_*.json</code></td><td><span class="status ok">✓ trend a doba</span></td></tr>
+<tr><td>2.5</td><td>Obr. 2, ±5 V: vliv předpětí</td><td><code>config_shen2023_fig2_p5V_*</code>, <code>_m5V_*</code></td><td><span class="status part">◐ elektrony ✓, ionty při −5 V ✗</span></td></tr>
+<tr><td>2.6</td><td>oprava průletu částice tenkým drátem během kroku</td><td>test dráhy kroku proti ose drátu</td><td><span class="status ok">✓</span></td></tr>
+<tr><td>2.7</td><td>zesilovač (zisk 50, pásmo 270 Hz – 5 MHz) ve zpracování výsledků</td><td>úprava zpracování</td><td><span class="status todo">○</span></td></tr>
+<tr><td>2.8</td><td>citlivost na rozdělení energií iontů (T<sub>i</sub>, v<sub>i</sub>, hmotnost) – vysvětlit −5 V</td><td><code>inputs/series/D_*</code></td><td><span class="status part">◐ konfigurace připraveny</span></td></tr>
+<tr><td>2.9</td><td>konvergence Obr. 6 a Obr. 2 (10°): mřížka 61³/81³/101³, částice ×2, krok /2</td><td><code>inputs/series/A_*</code></td><td><span class="status part">◐ konfigurace připraveny</span></td></tr>
+<tr><td>2.10</td><td>statistika: 3 běhy s různou počáteční hodnotou</td><td><code>inputs/series/C_*</code></td><td><span class="status part">◐ konfigurace připraveny</span></td></tr>
+<tr><td>2.11</td><td>přímé srovnání s naměřenými průběhy (Zenodo)</td><td>zpracování</td><td><span class="status todo">○</span></td></tr>
+</table>
+<p><b>Výstup do článku:</b> simulované a naměřené průběhy přes sebe (Obr. 6, Obr. 2), tabulka časů a amplitud,
+konvergence, diskuse rozdělení energií iontů (co z laboratoře plyne pro model oblaku).</p>
+
+<h2 id="m3">Milník 3: dopad prachu na zjednodušený model Solar Orbiteru</h2>
+<p><b>Co prokazuje (hlavní téma článku):</b> jaký signál vyvolá dopad prachu na anténách RPW ve slunečním větru.
+Jak signál závisí na místě dopadu, potenciálu sondy a parametrech plazmatu, a co z něj lze vyčíst o dopadu.
+Oproti laboratoři je zde okolní plazma (stínění, sběr proudu, plášť), pole pozadí ze SPIS (fotoemise,
+předpětí) a skutečné rozměry sondy.</p>
+<p><b>Kritérium přijetí:</b> ustálený stav bez dopadu souhlasí se SPIS (potenciály, plášť). Nové funkce projdou
+analytickými testy (OML, plovoucí potenciál). Výsledky konvergují vůči rozlišení, velikosti domény a počtu
+částic. Signály jsou srovnatelné s typickými dopady registrovanými RPW.</p>
+<table>
+<tr><th>Krok</th><th>Popis</th><th>Druh práce</th><th>Stav</th></tr>
+<tr><td colspan="4"><b>A. Nové funkce simulátoru</b></td></tr>
+<tr><td>3.1</td><td>okolní plazma slunečního větru a oblak z dopadu současně</td><td>kód</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.2</td><td>vstřikování částic na otevřených hranicích (Maxwellův tok, drift slunečního větru)</td><td>kód</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.3</td><td>model tenkého drátu i pro antény z geometrie SPIS (poloměr v konfiguraci)</td><td>kód</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.4</td><td>plovoucí potenciál sondy v plazmatu (sběr okolního plazmatu, fotoemise z pozadí SPIS)</td><td>kód + ověření</td><td><span class="status todo">○</span></td></tr>
+<tr><td colspan="4"><b>B. Validace nových funkcí</b></td></tr>
+<tr><td>3.5</td><td>proud na kouli s předpětím v klidném plazmatu proti teorii OML</td><td>analytický test</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.6</td><td>plovoucí potenciál koule v plazmatu (bilance proudů)</td><td>analytický test</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.7</td><td>ustálené plazma v otevřeném boxu se vstřikováním (hustota, teplota, bez driftu energie)</td><td>numerický test</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.8</td><td>plášť a úplav kolem koule v proudícím plazmatu proti SPIS</td><td>srovnání se SPIS</td><td><span class="status todo">○</span></td></tr>
+<tr><td colspan="4"><b>C. Model Solar Orbiteru</b></td></tr>
+<tr><td>3.9</td><td>zjednodušená geometrie: kvádrové těleso, tepelný štít, tři antény RPW (rozměry ověřit)</td><td>konfigurace / SPIS</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.10</td><td>pozadí ze SPIS: potenciál sondy a antén, fotoelektrony, plášť</td><td>SPIS</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.11</td><td>ustálený stav bez dopadu proti SPIS</td><td>srovnání</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.12</td><td>konvergence: rozlišení, velikost domény, počet částic</td><td>série běhů</td><td><span class="status todo">○</span></td></tr>
+<tr><td colspan="4"><b>D. Studie dopadů</b></td></tr>
+<tr><td>3.13</td><td>místo dopadu (tepelný štít, boky tělesa, blízko antén) → monopóly a dipóly RPW</td><td>série běhů</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.14</td><td>parametry oblaku (Q, v<sub>i</sub>, rozdělení energií z milníku 2) a slunečního větru (n, T, vzdálenost od Slunce)</td><td>série běhů</td><td><span class="status todo">○</span></td></tr>
+<tr><td>3.15</td><td>srovnání s typickými dopady naměřenými RPW (tvar, amplituda, doba)</td><td>data RPW</td><td><span class="status todo">○</span></td></tr>
+</table>
+<p><b>Výstup do článku:</b> katalog simulovaných signálů podle místa dopadu a podmínek, citlivost na parametry,
+srovnání s RPW, doporučení pro interpretaci měření (místo dopadu z dipólů, náboj z monopólů).</p>
+
+<div class="note">Konfigurace kroků 1.5–1.7 a 2.8–2.10 jsou v <code>inputs/series/</code> (31 běhů ve skupinách A–D,
+priority a odhady doby v <code>inputs/series/README.md</code>). Vytváří je
+<code>scripts/validation/make_series.py</code>.</div>
+
+<h2>Závislosti mezi kroky</h2>
+<ul>
+  <li>Kroky 1.4 (počáteční hodnota generátoru) a 2.6 (průlet drátem) předcházejí všem konvergenčním a statistickým během.</li>
+  <li>Výsledek kroku 2.8 (rozdělení energií iontů) určí model oblaku pro studie 3.13–3.14.</li>
+  <li>Kroky 3.1–3.4 jsou předpokladem validace 3.5–3.8. Ty musí projít dřív, než se začne s modelem Solar Orbiteru.</li>
+  <li>Kroky 1.8, 3.8, 3.10 a 3.11 vyžadují výpočty ve SPIS.</li>
+</ul>
+</main>
+</body>
+</html>

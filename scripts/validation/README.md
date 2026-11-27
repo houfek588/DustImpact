@@ -17,9 +17,9 @@ z kořene repozitáře. Všechny generované soubory patří do `outputs/`.
 | 1 | `inputs/config_validation_escape_p5.json` | `python scripts/validation/escape_check.py inputs/config_validation_escape_p5.json --steps 1000` | uniklé elektrony 19,0 % |
 | 2 | `inputs/config_validation_escape_m5.json` | `python scripts/validation/escape_check.py inputs/config_validation_escape_m5.json` | uniklé ionty ≈ 59 % (20 000 kroků) |
 | 3 | `inputs/config_validation_escape_0.json` | `python scripts/validation/escape_check.py inputs/config_validation_escape_0.json --steps 1000` | uniklé všechny částice |
-| 4 | `inputs/config_analytical_debye2.json` | `python -u main.py --config inputs/config_analytical_debye2.json --dim 3 --no-visualize` | rovnováha v boxu; DH s $\lambda_{De}$ = 1,05 m |
-| 5 | `inputs/config_validation_debye_ions.json` | `python -u main.py --config inputs/config_validation_debye_ions.json --dim 3 --no-visualize` | $\lambda_{\text{eff}} = \lambda_{De}/\sqrt{2}$ = 0,74 m |
-| 6 | `inputs/config_shen2023_fig6.json` | `python -u main.py --config inputs/config_shen2023_fig6.json --dim 3 --no-visualize` | tvar monopólového signálu z Obr. 6 v Shen et al. (2023) |
+| 4 | `inputs/config_analytical_debye2.json` | `python -u main.py --config inputs/config_analytical_debye2.json --no-visualize` | rovnováha v boxu; DH s $\lambda_{De}$ = 1,05 m |
+| 5 | `inputs/config_validation_debye_ions.json` | `python -u main.py --config inputs/config_validation_debye_ions.json --no-visualize` | $\lambda_{\text{eff}} = \lambda_{De}/\sqrt{2}$ = 0,74 m |
+| 6 | `inputs/config_shen2023_fig6.json` | `python -u main.py --config inputs/config_shen2023_fig6.json --no-visualize` | tvar monopólového signálu z Obr. 6 v Shen et al. (2023) |
 
 ### Série Obr. 2 (Shen et al. 2023)
 
@@ -29,7 +29,7 @@ ANT1–ANT4 leží na 45°, 135°, 225° a 315°. Ostatní parametry jsou stejn�
 tenké antény, Q = 7,8·10⁻¹⁴ C, ionty 9,8 km/s v kuželu 45°, izotropní elektrony a záznam 160 µs.
 
 ```bash
-python -u main.py --config inputs/config_shen2023_fig2_0V_10deg.json --dim 3 --no-visualize
+python -u main.py --config inputs/config_shen2023_fig2_0V_10deg.json --no-visualize
 ```
 
 Očekávané trendy z článku:

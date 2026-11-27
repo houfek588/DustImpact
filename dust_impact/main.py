@@ -59,8 +59,11 @@ def main(
 
     if not os.path.exists(config_file):
         alt_config = os.path.join("inputs", "config.json")
-        if os.path.exists(alt_config):
+        if os.path.basename(config_file) == "config.json" and os.path.exists(alt_config):
             config_file = alt_config
+        else:
+            print(f"[CHYBA] Konfigurační soubor neexistuje: {config_file!r}")
+            sys.exit(2)
 
     print("=====================================================")
     print(f"   DUSTIMPACT 3D PIC SIMULATOR")

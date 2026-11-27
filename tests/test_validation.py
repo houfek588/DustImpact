@@ -227,6 +227,11 @@ class TestConfigValidation(unittest.TestCase):
         self.assertEqual(schema.physics.impact.electron_temperature_eV, 7.5)
         self.assertEqual(schema.physics.impact.ion_temperature_eV, 7.5)
 
+    def test_missing_explicit_config_is_an_error(self):
+        """A configuration path that does not exist must not silently fall back to config.json."""
+        with self.assertRaises(FileNotFoundError):
+            load_and_validate_config(os.path.join("inputs", "this_config_does_not_exist.json"))
+
     def test_random_seed_makes_particle_loading_reproducible(self):
         """numeric.random_seed: equal seeds load identical particles, different seeds independent ones."""
         from dust_impact.solver.ensemble import ParticleEnsemble
