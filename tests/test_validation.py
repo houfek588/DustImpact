@@ -227,6 +227,31 @@ class TestConfigValidation(unittest.TestCase):
         self.assertEqual(schema.physics.impact.electron_temperature_eV, 7.5)
         self.assertEqual(schema.physics.impact.ion_temperature_eV, 7.5)
 
+    def test_random_seed_makes_particle_loading_reproducible(self):
+        """numeric.random_seed: equal seeds load identical particles, different seeds independent ones."""
+        from dust_impact.solver.ensemble import ParticleEnsemble
+
+        def load(seed):
+            cfg = copy.deepcopy(self.base_config)
+            cfg["numeric"]["random_seed"] = seed
+            cfg["numeric"]["num_macroparticles"] = 100
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "cfg.json")
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(cfg, f)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    params, _, _ = setup_simulation_parameters_3d(0.0, 0.0, config_file=path, output_dir=tmp)
+            mask = np.zeros((params.Nx, params.Ny, params.Nz), dtype=bool)
+            ens = ParticleEnsemble(params, mask, num_antennas=0)
+            return params, np.concatenate([ens.vx_e, ens.x_i])
+
+        p, a = load(7)
+        _, b = load(7)
+        _, c = load(8)
+        self.assertEqual(p.random_seed, 7)
+        np.testing.assert_array_equal(a, b)
+        self.assertFalse(np.array_equal(a, c))
+
     def test_impact_ion_temperature_reaches_simulation_parameters(self):
         """A separate impact ion temperature must survive the schema -> SimulationParams3D conversion
         and set the ion thermal speed used to sample the impact cloud."""

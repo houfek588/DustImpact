@@ -488,6 +488,11 @@ class NumericSchema(StrictBaseModel):
         "float32",
         description="Floating-point precision for 3D static background and weighting grids ('float32' saves 50% RAM)"
     )
+    random_seed: Optional[Annotated[int, Field(ge=0)]] = Field(
+        None,
+        description="Seed of the random generator used to load the particles; equal seeds give identical runs, "
+                    "different seeds independent realisations (statistical error). None = unseeded"
+    )
 
     @field_validator("domain_half_length_m", mode="before")
     @classmethod

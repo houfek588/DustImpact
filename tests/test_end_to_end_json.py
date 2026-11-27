@@ -28,7 +28,6 @@ import numpy as np
 from dust_impact.common.io import load_results, HAS_H5PY
 from dust_impact.geometry import build_simulation_geometry
 from dust_impact.geometry.analytical import voxelize_analytical_spacecraft_part
-from dust_impact.geometry.surface import check_wire_collision_3d
 from dust_impact.physics.charging import calculate_equilibrium_potential, ENV_EARTH, MAT_ALUMINIUM
 from dust_impact.solver.config_loader import setup_simulation_parameters_3d
 from dust_impact.solver.runner import run_3d_simulation
@@ -227,8 +226,8 @@ class TestEndToEndChargeBalance(unittest.TestCase):
             active = getattr(ens, f"active_{species}")
             vw_start = fs.interp_field(*start[species], geom.Vw_grids[a])
             vw_end = np.where(active, fs.interp_field(x, y, z, geom.Vw_grids[a]), 0.0)
-            wire = geom.antenna_geometries[a]
-            collected = (~active) & check_wire_collision_3d(x, y, z, wire.p_start, wire.p_end, wire.radius)
+            # Particles collected by antenna a (also those that crossed the wire within one step)
+            collected = getattr(ens, f"landed_{species}") == a
             vw_end[collected] = 1.0
             return float(np.sum(vw_end - vw_start)), int(np.sum(collected))
 

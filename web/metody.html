@@ -113,8 +113,10 @@ náboj drátu se skutečným poloměrem:</p>
 <h2>Implementace a reprodukovatelnost</h2>
 <ul>
   <li>Balíček <code>dust_impact</code>, konfigurace JSON validovaná Pydantic schématem (<code>schema/config.schema.json</code>).</li>
-  <li>Testy: <code>python -m unittest discover -s tests</code> (166 testů, 2 očekávaná selhání:
-  průlet částice drátem během jednoho kroku a syntetické pozadí).</li>
+  <li>Testy: <code>python -m unittest discover -s tests</code> (168 testů, 1 očekávané selhání:
+  syntetické pozadí bez vstupních souborů).</li>
+  <li>Opakovatelnost: <code>numeric.random_seed</code> určuje generátor náhodných čísel při vytváření částic.
+  Stejná hodnota dává totožný běh, různé hodnoty nezávislé realizace.</li>
   <li>Validační skripty: <code>scripts/validation/</code> (viz README tamtéž), obrázky tohoto webu: <code>web/make_figures.py</code>.</li>
 </ul>
 </main>

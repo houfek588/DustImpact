@@ -35,6 +35,7 @@
 <tr><td>Obvod: proud prvního kroku se nezapočítal, posun o půl kroku</td><td>chyba zachování náboje 0,2–0,4 %</td><td>test obrazu náboje</td><td>proud konstantní během kroku</td></tr>
 <tr><td>Teplota iontů oblaku se přepisovala teplotou elektronů</td><td>T<sub>i</sub> se ignorovala</td><td>kontrola konfigurace testu úniku</td><td>oprava načítání konfigurace</td></tr>
 <tr><td>Start prachu na povrchu → dopad na odvrácené straně</td><td>oblak na opačné polokouli, antény přeznačené</td><td>vyhodnocení Obr. 6</td><td>prodloužení dráhy proti směru letu + varování</td></tr>
+<tr><td>Sběr částic anténou testoval jen polohu na konci kroku</td><td>částice rychlejší než průměr drátu za krok (2 eV elektron: 8 mm na 10 ns proti drátu 1,6 mm) jím proletěla</td><td>test sběru na drátu</td><td>test celé dráhy kroku proti ose drátu</td></tr>
 <tr><td>Pozadí SPIS: přehozené osy (Fortran pořadí), nulové potenciály v nesíťovaných vodičích</td><td>pozadí neodpovídalo SPIS</td><td>srovnání pozadí se SPIS</td><td><code>order='F'</code>, doplnění z nejbližšího bodu sítě</td></tr>
 </table>
 
@@ -52,11 +53,8 @@
   <li><b>Poloměr modelu sondy</b>: článek píše „7.5 cm in diameter“.</li>
   <li><b>Statistika</b>: pevná počáteční hodnota generátoru, nebo souběh více běhů pro odhad chyby; tichý
   start (quiet start) pro Debyeovy testy.</li>
-  <li>Dvě známá selhání testů:
-  <ul>
-    <li>průlet částice tenkým drátem během jednoho kroku (sběr na anténách);</li>
-    <li>syntetické pozadí bez vstupních souborů.</li>
-  </ul></li>
+  <li>Jedno známé selhání testu: syntetické pozadí bez vstupních souborů. Průlet částice tenkým drátem
+  během jednoho kroku je opravený.</li>
 </ul>
 
 <h2>Plán dalších výpočtů</h2>

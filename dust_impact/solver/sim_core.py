@@ -406,7 +406,8 @@ class DustImpactSimulation3D:
                 self.Ewx_list, self.Ewy_list, self.Ewz_list,
                 enable_collection=enable_coll,
                 boundary_mode=bnd_mode,
-                Vw_list=self.Vw_electrodes
+                Vw_list=self.Vw_electrodes,
+                landed=self.particles.landed_e,
             )
             ci, ii = self.particles.push_species(
                 self.particles.x_i, self.particles.y_i, self.particles.z_i,
@@ -417,7 +418,8 @@ class DustImpactSimulation3D:
                 self.Ewx_list, self.Ewy_list, self.Ewz_list,
                 enable_collection=enable_coll,
                 boundary_mode=bnd_mode,
-                Vw_list=self.Vw_electrodes
+                Vw_list=self.Vw_electrodes,
+                landed=self.particles.landed_i,
             )
             self.collector.record_step_currents(step_idx, ce, ci, ie, ii)
 

@@ -185,6 +185,7 @@ class NumericConfig:
     domain_half_length_m: List[float] = field(default_factory=lambda: [5.0, 5.0, 5.0])
     grid_nodes: List[int] = field(default_factory=lambda: [35, 35, 35])
     field_precision: str = "float32"
+    random_seed: Optional[int] = None
 
     # Backward compatibility flat fields
     domain_half_length_x_m: Optional[float] = None
@@ -270,6 +271,11 @@ class SimulationParams3D(BaseSimulationParams):
     def field_precision(self, val: str) -> None:
         if hasattr(self, 'numeric') and self.numeric is not None:
             self.numeric.field_precision = str(val)
+
+    @property
+    def random_seed(self) -> Optional[int]:
+        """Seed of the particle-loading random generator (None = unseeded)."""
+        return getattr(getattr(self, 'numeric', None), 'random_seed', None)
 
     @property
     def Nx(self) -> int:

@@ -242,6 +242,7 @@ Definuje výpočetní síť, časovou diskretizaci a počet makročástic pro Pa
 | `num_time_steps` | `int` | `10000` | - | Celkový počet časových kroků simulace $N_{\text{steps}}$. Celková simulovaná fyzikální doba je $T = N_{\text{steps}} \cdot \Delta t$. |
 | `domain_half_length_m` | `list[3]` | `[5.0, 5.0, 5.0]` | $\text{m}$ | Půlrozměry simulační domény $[L_x, L_y, L_z]$. Výpočetní doména pokrývá interval $[-L_x, L_x] \times [-L_y, L_y] \times [-L_z, L_z]$. |
 | `grid_nodes` | `list[3]` | `[35, 35, 35]` | - | Počet uzlů pravoúhlé mřížky $[N_x, N_y, N_z]$. Prostorový krok je $\Delta x = \frac{2 L_x}{N_x - 1}$. |
+| `random_seed` | `int` | `null` | - | Počáteční hodnota generátoru náhodných čísel pro vytvoření částic. Stejná hodnota dává totožný běh, různé hodnoty nezávislé realizace (odhad statistické chyby). Při `null` není generátor nastaven a každý běh je jiný. |
 
 ---
 

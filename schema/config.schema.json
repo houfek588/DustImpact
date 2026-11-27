@@ -434,6 +434,20 @@
                     ],
                     "title": "Field Precision",
                     "type": "string"
+                },
+                "random_seed": {
+                    "anyOf": [
+                        {
+                            "minimum": 0,
+                            "type": "integer"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "default": null,
+                    "description": "Seed of the random generator used to load the particles; equal seeds give identical runs, different seeds independent realisations (statistical error). None = unseeded",
+                    "title": "Random Seed"
                 }
             },
             "title": "NumericSchema",

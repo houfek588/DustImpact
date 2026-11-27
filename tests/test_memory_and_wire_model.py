@@ -19,7 +19,7 @@ from dust_impact.solver.ensemble import ParticleEnsemble
 from dust_impact.solver.field_solver import FieldSolver3D
 from dust_impact.geometry.prepared import build_simulation_geometry
 from dust_impact.geometry.analytical import build_analytical_simulation_geometry
-from dust_impact.geometry.surface import check_wire_collision_3d
+from dust_impact.geometry.surface import check_wire_collision_3d, check_segment_wire_collision_3d
 from dust_impact.solver.sim_core import DustImpactSimulation3D
 
 
@@ -113,6 +113,20 @@ class TestMemoryAndWireModel(unittest.TestCase):
         self.assertFalse(hits[2])
         self.assertTrue(hits[3])
 
+    def test_segment_wire_collision(self):
+        """Path-segment test: crossings within a step are caught, near misses and paths past the ends are not."""
+        p_start, p_end, r = [0.0, 0.0, 0.0], [2.0, 0.0, 0.0], 0.001
+        # 1: crosses the axis perpendicularly between the end points (both end points far outside)
+        # 2: parallel path 2 mm away (miss)   3: crosses beyond the wire end (miss)
+        # 4: passes 0.5 mm from the axis      5: stationary particle inside the wire
+        x0 = np.array([1.0, 0.5, 2.5, 1.2, 1.5]); x1 = np.array([1.0, 1.5, 2.5, 1.2, 1.5])
+        y0 = np.array([-0.05, 0.002, -0.05, -0.05, 0.0005]); y1 = np.array([0.05, 0.002, 0.05, 0.05, 0.0005])
+        z0 = np.array([0.0, 0.0, 0.0, 0.0005, 0.0]); z1 = z0.copy()
+        hits = check_segment_wire_collision_3d(x0, y0, z0, x1, y1, z1, p_start, p_end, r)
+        np.testing.assert_array_equal(hits, [True, False, False, True, True])
+        # The end-of-step test misses crossing 1
+        self.assertFalse(check_wire_collision_3d(x1[:1], y1[:1], z1[:1], p_start, p_end, r)[0])
+
     def test_analytical_geometry_passes_wire_model_to_ensemble(self):
         """The analytical antennas reach the particle ensemble as exact wire geometries."""
         with contextlib.redirect_stdout(io.StringIO()):
@@ -199,15 +213,11 @@ class TestSubgridWireCollection(unittest.TestCase):
         vw_end = self._vw0((ens.x_i[0], ens.y_i[0], ens.z_i[0]))
         self.assertAlmostEqual(Q, vw_end - self._vw0(x0), places=10)
 
-    @unittest.expectedFailure
     def test_wire_collects_particle_crossing_within_one_step(self):
         """
-        A particle whose straight path crosses the wire during one time step must be collected.
-
-        KNOWN FAILURE: collection only checks whether the end-of-step position lies inside the wire,
-        so a particle moving more than the wire diameter per step tunnels through it. With the
-        analytical configuration (wire radius 1.6 mm, dt = 10 ns) a 2 eV electron moves ~8 mm per step
-        and most crossings are missed.
+        A particle whose straight path crosses the wire during one time step must be collected, even
+        when it moves more than the wire diameter per step (a 2 eV electron moves ~8 mm per 10 ns step,
+        far more than a 1.6 mm wire); the path of the step is tested, not only its end point.
         """
         # 3 cm per step, wire diameter 2 cm; the end points x = 0.035 and 0.065 straddle the wire
         x0 = (-0.595, 0.053, 0.1)

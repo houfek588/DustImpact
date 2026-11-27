@@ -15,7 +15,7 @@ from dust_impact.physics.emissions import (
 )
 from dust_impact.numerics.pushers import leapfrog_step_3d
 from dust_impact.solver.config_loader import SimulationParams3D
-from dust_impact.geometry.surface import check_wire_collision_3d
+from dust_impact.geometry.surface import check_wire_collision_3d, check_segment_wire_collision_3d
 from dust_impact.geometry.analytical import voxelize_analytical_spacecraft_part
 
 
@@ -39,6 +39,12 @@ class ParticleEnsemble:
         self.antenna_geometries = antenna_geometries
         self.toggles = toggles
         self.spacecraft_geometry = spacecraft_geometry
+
+        # All random sampling of the run happens while loading the particles below, so seeding here makes
+        # runs with the same seed identical and runs with different seeds independent realisations
+        seed = getattr(self.p, 'random_seed', None)
+        if seed is not None:
+            np.random.seed(int(seed))
 
         # The active temperatures (solar wind or impact cloud, depending on the injection mode)
         # are encoded in the most probable speeds v_th = sqrt(2 e T / m) set by the configuration.
@@ -113,6 +119,9 @@ class ParticleEnsemble:
         self.active_i = np.zeros(self.p.N_particles, dtype=bool)
         self.was_outside_e = np.zeros((self.num_antennas, self.p.N_particles), dtype=bool)
         self.was_outside_i = np.zeros((self.num_antennas, self.p.N_particles), dtype=bool)
+        # Electrode that collected each particle (antenna index, num_antennas = floating spacecraft), -1 = none
+        self.landed_e = np.full(self.p.N_particles, -1, dtype=np.int64)
+        self.landed_i = np.full(self.p.N_particles, -1, dtype=np.int64)
 
         self.cloud_injected = False
 
@@ -316,6 +325,7 @@ class ParticleEnsemble:
         enable_collection: bool = True,
         boundary_mode: Optional[str] = None,
         Vw_list: Optional[List[np.ndarray]] = None,
+        landed: Optional[np.ndarray] = None,
     ) -> Tuple[np.ndarray, np.ndarray]:
         """
         Advances a single species by dt, handles CCD collisions with spacecraft,
@@ -409,12 +419,21 @@ class ParticleEnsemble:
                 else None
             )
 
+            hit_during_step = None
             if ant_geom is not None and hasattr(ant_geom, 'p_start') and hasattr(ant_geom, 'p_end'):
-                # Exact sub-grid geometric wire collision test
+                # Exact sub-grid geometric wire collision test: end-of-step position and, for particles that
+                # cross a wire thinner than their step, the whole straight path of the step
                 p_start = ant_geom.p_start
                 p_end = ant_geom.p_end
                 wire_r = getattr(ant_geom, 'radius', 0.015)
                 is_inside = check_wire_collision_3d(
+                    x[new_active], y[new_active], z[new_active],
+                    p_start, p_end, wire_r
+                )
+                # Start-of-step positions of the particles still active (aligned with x[new_active])
+                still = new_active[global_active_indices]
+                hit_during_step = check_segment_wire_collision_3d(
+                    x_act[still], y_act[still], z_act[still],
                     x[new_active], y[new_active], z[new_active],
                     p_start, p_end, wire_r
                 )
@@ -427,7 +446,8 @@ class ParticleEnsemble:
 
             is_outside = ~is_inside
             was_out_act = was_outside[a_idx, new_active]
-            crossed_ant = is_inside & was_out_act
+            reached = is_inside if hit_during_step is None else (is_inside | hit_during_step)
+            crossed_ant = reached & was_out_act
             was_outside[a_idx, new_active] = is_outside
 
             if enable_collection and np.any(crossed_ant):
@@ -436,6 +456,11 @@ class ParticleEnsemble:
 
                 landed_on[np.searchsorted(global_active_indices, absorbed_global_indices)] = a_idx
                 new_active[absorbed_global_indices] = False
+
+        if landed is not None:
+            # Record which electrode collected each particle (diagnostics and charge bookkeeping)
+            hit = landed_on >= 0
+            landed[global_active_indices[hit]] = landed_on[hit]
 
         # Ramo-Shockley currents from the change of weighting potential over this step.
         # Local arrays below are aligned with global_active_indices (particles active at r^n).

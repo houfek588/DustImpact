@@ -560,6 +560,72 @@ def compute_impact_intersection_and_normal(
     return intersection_point, normal_vector
 
 
+def check_segment_wire_collision_3d(
+    x0: np.ndarray, y0: np.ndarray, z0: np.ndarray,
+    x1: np.ndarray, y1: np.ndarray, z1: np.ndarray,
+    p_start: Sequence[float],
+    p_end: Sequence[float],
+    wire_radius: float,
+) -> np.ndarray:
+    """
+    Vectorized continuous collision test of straight particle paths with a thin wire.
+
+    A particle moving from (x0, y0, z0) to (x1, y1, z1) during one time step hits the wire if the
+    shortest distance between its path segment and the wire axis segment is at most wire_radius (the
+    wire is treated as a capsule: a cylinder with hemispherical end caps). This catches particles that
+    cross a wire thinner than their step length, which an end-of-step position test misses.
+
+    Parameters
+    ----------
+    x0, y0, z0 : np.ndarray
+        Particle positions at the start of the step [m].
+    x1, y1, z1 : np.ndarray
+        Particle positions at the end of the step [m].
+    p_start, p_end : Sequence[float]
+        End points of the wire axis [m].
+    wire_radius : float
+        Physical wire radius [m].
+
+    Returns
+    -------
+    np.ndarray (bool)
+        True for particles whose path comes within wire_radius of the wire axis.
+    """
+    n = len(x0)
+    if n == 0:
+        return np.zeros(0, dtype=bool)
+    P0 = np.column_stack([x0, y0, z0]).astype(np.float64)
+    d1 = np.column_stack([x1, y1, z1]).astype(np.float64) - P0        # particle path
+    Q0 = np.asarray(p_start, dtype=np.float64)
+    d2 = np.asarray(p_end, dtype=np.float64) - Q0                      # wire axis
+    r = P0 - Q0[None, :]
+
+    # Closest points of two segments (Ericson, Real-Time Collision Detection, 5.1.9), vectorized
+    a = np.einsum('ij,ij->i', d1, d1)
+    e = float(np.dot(d2, d2))
+    f = r @ d2
+    c = np.einsum('ij,ij->i', d1, r)
+    b = d1 @ d2
+    eps = 1e-30
+    s = np.zeros(n)
+    t = np.zeros(n)
+    if e <= eps:
+        # Degenerate wire (a point)
+        s = np.where(a > eps, np.clip(-c / np.maximum(a, eps), 0.0, 1.0), 0.0)
+    else:
+        moving = a > eps
+        denom = a * e - b * b
+        s = np.where(moving & (denom > eps), np.clip((b * f - c * e) / np.where(denom > eps, denom, 1.0), 0.0, 1.0), 0.0)
+        t = (b * s + f) / e
+        # Clamp t to the wire and recompute s for that t
+        t_lo, t_hi = t < 0.0, t > 1.0
+        t = np.clip(t, 0.0, 1.0)
+        s_new = np.where(moving, np.clip((t * b - c) / np.where(moving, a, 1.0), 0.0, 1.0), 0.0)
+        s = np.where(t_lo | t_hi, s_new, s)
+    closest = (P0 + s[:, None] * d1) - (Q0[None, :] + t[:, None] * d2[None, :])
+    return np.einsum('ij,ij->i', closest, closest) <= wire_radius ** 2
+
+
 def check_wire_collision_3d(
     x: np.ndarray,
     y: np.ndarray,
